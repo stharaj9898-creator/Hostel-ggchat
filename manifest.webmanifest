@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "hostelggchat",
+  "short_name": "Hostel Chat",
+  "description": "Real-time group chat and voice messages",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#020617",
+  "theme_color": "#020617",
+  "icons": [
+    {
+      "src": "/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
