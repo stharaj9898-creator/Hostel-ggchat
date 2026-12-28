@@ -170,29 +170,31 @@
   <!-- Firebase SDK (Module) -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import {
       getFirestore, collection, addDoc, onSnapshot, query, orderBy,
       doc, setDoc, deleteDoc, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     // =========================================================================
-    // 1. PASTE YOUR FIREBASE CONFIG HERE (Free from console.firebase.google.com)
-    //    Enable Cloud Firestore in Test Mode so everyone can send/receive.
+    // Firebase web configuration identifies the public Firebase project.
     // =========================================================================
     const firebaseConfig = {
-      apiKey: "YOUR_API_KEY",
-      authDomain: "YOUR_PROJECT.firebaseapp.com",
-      projectId: "YOUR_PROJECT_ID",
-      storageBucket: "YOUR_PROJECT.appspot.com",
-      messagingSenderId: "YOUR_SENDER_ID",
-      appId: "YOUR_APP_ID"
+      apiKey: "AIzaSyDnBtKAyM6nix3ePfAk_1BCyiOBA8LtiBE",
+      authDomain: "hostel-gang.firebaseapp.com",
+      projectId: "hostel-gang",
+      storageBucket: "hostel-gang.firebasestorage.app",
+      messagingSenderId: "796271048372",
+      appId: "1:796271048372:web:cc357fcbb9e312647dc9e1"
     };
 
-    const isConfigured = firebaseConfig.apiKey !== "YOUR_API_KEY";
+    const isConfigured = true;
     let db = null;
+    let auth = null;
     if (isConfigured) {
       const app = initializeApp(firebaseConfig);
       db = getFirestore(app);
+      auth = getAuth(app);
     } else {
       document.getElementById("config-warning").classList.remove("hidden");
     }
@@ -246,9 +248,19 @@
       document.getElementById("join-modal").classList.add("hidden");
 
       if (isConfigured) {
-        await registerPresence();
-        listenForPresence();
-        listenForMessages();
+        try {
+          const credential = auth.currentUser
+            ? { user: auth.currentUser }
+            : await signInAnonymously(auth);
+          currentUser.id = credential.user.uid;
+          await registerPresence();
+          listenForPresence();
+          listenForMessages();
+        } catch (err) {
+          console.error("Could not join the live chat:", err);
+          document.getElementById("join-modal").classList.remove("hidden");
+          alert("Could not connect to the live chat. Please try again in a moment.");
+        }
       } else {
         // Local fallback preview if Firebase config isn't pasted yet
         renderUsers([{ ...currentUser, lastSeen: Date.now() }]);
@@ -300,7 +312,7 @@
         el.className = "flex items-center gap-2.5 px-2.5 py-2 rounded-lg bg-slate-800/40";
         el.innerHTML = `
           <div class="relative w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0" style="background:${u.color}">
-            ${u.name.charAt(0).toUpperCase()}
+            ${escapeHtml((u.name || "?").charAt(0).toUpperCase())}
             <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-slate-900"></span>
           </div>
           <span class="text-sm font-medium truncate">${escapeHtml(u.name)}${u.id === currentUser.id ? " (you)" : ""}</span>
@@ -449,7 +461,7 @@
 
       wrapper.innerHTML = `
         <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0 mt-1" style="background:${msg.senderColor || "#6366f1"}">
-          ${(msg.senderName || "?").charAt(0).toUpperCase()}
+          ${escapeHtml((msg.senderName || "?").charAt(0).toUpperCase())}
         </div>
         <div class="max-w-[78%] sm:max-w-[65%]">
           <div class="flex items-baseline gap-2 mb-1 ${isMe ? "justify-end" : ""}">

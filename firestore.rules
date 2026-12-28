@@ -1,0 +1,51 @@
+﻿rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function validColor(color) {
+      return color is string && color.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    match /hostelggchat_users/{userId} {
+      allow read: if signedIn();
+      allow create, update: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['id', 'name', 'color', 'lastSeen'])
+        && request.resource.data.id == request.auth.uid
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 24
+        && validColor(request.resource.data.color)
+        && request.resource.data.lastSeen is int;
+      allow delete: if signedIn() && request.auth.uid == userId;
+    }
+
+    match /hostelggchat_messages/{messageId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.senderId == request.auth.uid
+        && request.resource.data.senderName is string
+        && request.resource.data.senderName.size() > 0
+        && request.resource.data.senderName.size() <= 24
+        && validColor(request.resource.data.senderColor)
+        && request.resource.data.createdAt == request.time
+        && (
+          (request.resource.data.type == 'text'
+            && request.resource.data.keys().hasOnly(['senderId', 'senderName', 'senderColor', 'type', 'text', 'createdAt'])
+            && request.resource.data.text is string
+            && request.resource.data.text.size() > 0
+            && request.resource.data.text.size() <= 2000)
+          ||
+          (request.resource.data.type == 'audio'
+            && request.resource.data.keys().hasOnly(['senderId', 'senderName', 'senderColor', 'type', 'audioData', 'createdAt'])
+            && request.resource.data.audioData is string
+            && request.resource.data.audioData.size() <= 750000
+            && request.resource.data.audioData.matches('^data:audio/[a-zA-Z0-9.+-]+;base64,[A-Za-z0-9+/=]+$'))
+        );
+      allow update, delete: if false;
+    }
+  }
+}
